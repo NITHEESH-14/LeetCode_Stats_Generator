@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeetCode Stats Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #000;
+            color: #4ade80;
+        }
+
+        .glow-text {
+            text-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @keyframes scanline {
+            0% {
+                transform: translateY(-100%);
+            }
+
+            100% {
+                transform: translateY(100%);
+            }
+        }
+
+        .scanline::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(74, 222, 128, 0.02) 51%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Custom Green Scrollbar - Photo Match */
+        .green-scrollbar {
+            scrollbar-color: #22c55e #050505;
+            scrollbar-width: thin;
+        }
+
+        .green-scrollbar::-webkit-scrollbar {
+            width: 14px;
+            cursor: default;
+        }
+
+        .green-scrollbar::-webkit-scrollbar-track {
+            background: #050505;
+        }
+
+        .green-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #22c55e;
+            /* Green-500 */
+            border-radius: 99px;
+            border: 4px solid #050505;
+            /* Creates the floating capsule look (thin green line effectively) */
+            background-clip: content-box;
+        }
+
+        .green-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #4ade80;
+            /* Brighter on hover */
+            border: 3px solid #050505;
+            /* Slightly thicker on hover */
+        }
+
+        /* Scrollbar Buttons (Arrows) */
+        .green-scrollbar::-webkit-scrollbar-button:single-button {
+            background-color: #050505;
+            display: block;
+            background-size: 10px;
+            background-repeat: no-repeat;
+            background-position: center;
+            height: 14px;
+            width: 14px;
+        }
+
+        /* Up Arrow */
+        .green-scrollbar::-webkit-scrollbar-button:single-button:vertical:decrement {
+            background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' fill='%2322c55e'%3E%3Cpolygon points='50,15 90,85 10,85'/%3E%3C/svg%3E");
+        }
+
+        /* Down Arrow */
+        .green-scrollbar::-webkit-scrollbar-button:single-button:vertical:increment {
+            background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' fill='%2322c55e'%3E%3Cpolygon points='10,15 90,15 50,85'/%3E%3C/svg%3E");
+        }
+
+        .green-scrollbar::-webkit-scrollbar-button:single-button:vertical:decrement:hover,
+        .green-scrollbar::-webkit-scrollbar-button:single-button:vertical:increment:hover {
+            background-color: #111;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounce-short {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-25%);
+            }
+        }
+
+        .animate-bounce-short {
+            animation: bounce-short 0.5s infinite;
+        }
+    </style>
+</head>
+
+<body class="bg-black text-green-400 min-h-screen p-4 md:p-8 flex flex-col gap-6 relative scanline" x-data="app()"
+    x-init="initApp()">
+
+    <!-- Header -->
+    <div class="border-b border-green-600 pb-2 mb-4 flex justify-between items-end select-none">
+        <h1 class="text-xl font-bold uppercase tracking-widest glow-text">
+            > LEETCODE_STATS_GENERATOR
+        </h1>
+        <div class="flex items-center gap-4">
+            <!-- Settings Button -->
+            <button @click="openSettings()"
+                class="text-green-500 hover:text-green-300 transition-colors group relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+            <div class="text-2xl text-green-500 font-bold glow-text">nitsXcreation</div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div x-show="showSettings" style="display: none;"
+        class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" x-transition.opacity>
+        <div class="bg-[#050505] border border-green-500 p-6 w-full max-w-md shadow-[0_0_50px_rgba(74,222,128,0.2)]"
+            @click.away="showSettings = false">
+
+            <h2 class="text-xl font-bold text-green-400 mb-6 uppercase tracking-widest border-b border-green-800 pb-2">>
+                EMAIL CONFIGURATION</h2>
+
+            <div class="space-y-6">
+                <!-- Message -->
+                <p class="text-xs text-green-600 mb-4">
+                    To send emails, you must configure a <b>Gmail App Password</b>.
+                </p>
+
+                <!-- Email Input -->
+                <div>
+                    <label class="text-xs font-bold text-green-500 block mb-1">YOUR GMAIL ADDRESS</label>
+                    <input type="email" x-model="settings.email"
+                        class="w-full bg-black border border-green-700 p-2 text-green-400 outline-none focus:border-green-400 font-mono placeholder-green-900"
+                        placeholder="user@gmail.com">
+                </div>
+
+                <!-- Password Input -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-green-500">APP PASSWORD</label>
+                        <!-- Info Icon -->
+                        <a href="https://support.google.com/accounts/answer/185833" target="_blank"
+                            class="text-green-600 hover:text-green-300 transition-colors flex items-center gap-1 text-[10px] uppercase font-bold group"
+                            title="How to create App Password">
+                            [ HELP (?) ]
+                        </a>
+                    </div>
+                    <input type="password" x-model="settings.password"
+                        class="w-full bg-black border border-green-700 p-2 text-green-400 outline-none focus:border-green-400 font-mono placeholder-green-900"
+                        placeholder="•••• •••• •••• ••••">
+
+                    <!-- Helper Text / Validation Error -->
+                    <div class="mt-1 flex justify-between items-start">
+                        <p class="text-[10px] text-green-500 font-bold">* Not your login password. Use 16-digit App
+                            Password.</p>
+                        <span x-show="settings.password.length > 0 && !isValidPassword"
+                            class="text-[10px] text-red-500 font-bold">invalid length</span>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex gap-3 pt-4">
+                    <button @click="saveSettings()" :disabled="!isValidPassword"
+                        class="flex-1 bg-green-700 text-black font-bold py-3 uppercase tracking-widest transition-colors"
+                        :class="isValidPassword ? 'hover:bg-green-600' : 'opacity-50 cursor-not-allowed bg-green-900'">
+                        SAVE CONFIG
+                    </button>
+                    <button @click="showSettings = false"
+                        class="px-4 border border-green-700 hover:bg-green-900/50 text-green-500 font-bold uppercase tracking-widest transition-colors">
+                        CLOSE
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification System (Bottom Right) -->
+    <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none w-full max-w-sm">
+        <template x-for="notif in notifications" :key="notif.id">
+            <div class="pointer-events-auto border-2 p-4 bg-[#050505] shadow-[0_0_20px_rgba(0,0,0,0.8)] font-mono animate-fade-in"
+                :class="notif.type === 'error' ? 'border-red-600 text-red-500' : 'border-green-500 text-green-400'">
+                <div class="flex justify-between items-start gap-4">
+                    <span class="font-bold text-sm tracking-wide leading-relaxed" x-text="'> ' + notif.message"></span>
+                    <button @click="removeNotification(notif.id)" class="hover:text-white font-bold">[X]</button>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- Main Content Form -->
+    <form method="POST" class="flex flex-col gap-6" x-data="{ loading: false }" @submit="loading = true">
+        <div class="w-full max-w-3xl mx-auto flex flex-col gap-6" x-data="{ 
+                text: `{{ usernames | join('\n') }}`,
+                lines: 10,
+                updateLines() {
+                    const lineCount = this.text.split('\n').length;
+                    this.lines = Math.max(10, lineCount);
+                },
+                syncScroll(e) {
+                    this.$refs.lineNums.scrollTop = e.target.scrollTop;
+                }
+             }" x-init="updateLines()">
+
+            <!-- Editor Window (h-64 for symmetry) -->
+            <div
+                class="relative bg-[#050505] border border-green-600 rounded-sm shadow-xl overflow-hidden flex text-base editor-container h-64">
+                <!-- Line Numbers -->
+                <div x-ref="lineNums"
+                    class="w-12 bg-[#020202] text-green-600 text-right pr-3 pt-2 leading-6 select-none border-r border-green-800 overflow-hidden h-full">
+                    <template x-for="i in lines">
+                        <div x-text="i"></div>
+                    </template>
+                </div>
+                <!-- Text Area -->
+                <textarea name="usernames" x-model="text" @input="updateLines()" @scroll="syncScroll($event)"
+                    class="w-full h-full bg-black text-green-300 p-2 leading-6 resize-none outline-none border-none focus:ring-0 overflow-y-auto whitespace-pre font-mono green-scrollbar"
+                    spellcheck="false" placeholder="//one user per line"></textarea>
+            </div>
+
+            <!-- Generate Button (py-2) -->
+            <button type="submit" :disabled="loading"
+                class="w-full py-2 bg-green-600 hover:bg-green-500 text-black font-bold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(74,222,128,0.4)] hover:shadow-[0_0_30px_rgba(74,222,128,0.7)] text-lg border border-green-400 select-none flex items-center justify-center gap-3">
+                <span x-show="!loading">[ INITIALIZE SEARCH ]</span>
+                <span x-show="loading" class="flex items-center gap-2">
+                    [ PROCESSING <svg class="animate-spin h-5 w-5 text-black" xmlns="http://www.w3.org/2000/svg"
+                        fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                        </circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z">
+                        </path>
+                    </svg> ]
+                </span>
+            </button>
+        </div>
+    </form>
+
+    <!-- Data & Leaderboard Logic -->
+    <script id="leaderboard-data" type="application/json">
+        {{ leaderboard.to_dict(orient = 'records') | tojson | safe if leaderboard is not none else '[]' }}
+    </script>
+    <script id="flash-messages" type="application/json">
+        [
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              {"message": {{ message | tojson }}, "type": "{{ category }}"}{{ "," if not loop.last else "" }}
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        ]
+    </script>
+
+    <script>
+        function app() {
+            return {
+                showSettings: false,
+                notifications: [],
+                settings: { email: '', password: '' },
+
+                // Dashboard Logic
+                search: '',
+                timeFilter: 'Total',
+                showRank: false,
+                showContest: false,
+                enableLeaderboard: false,
+                users: [],
+
+                // Button States
+                excelState: 'idle',
+                emailState: 'idle',
+
+                initApp() {
+                    // Load Users
+                    try {
+                        this.users = JSON.parse(document.getElementById('leaderboard-data').textContent);
+                    } catch (e) { this.users = []; }
+
+                    // Load Data from JSON Script to avoid Syntax Errors
+                    try {
+                        const flashMessages = JSON.parse(document.getElementById('flash-messages').textContent);
+                        flashMessages.forEach(msg => this.notify(msg.message, msg.type));
+                    } catch (e) { console.error("Flash parsing error", e); }
+                },
+
+                notify(msg, type = 'info') {
+                    if (type === 'danger') type = 'error';
+                    const id = Date.now() + Math.random();
+                    this.notifications.push({ id, message: msg, type });
+                    setTimeout(() => { this.removeNotification(id); }, 5000);
+                },
+
+                removeNotification(id) {
+                    this.notifications = this.notifications.filter(n => n.id !== id);
+                },
+
+                get isValidPassword() {
+                    const pw = this.settings.password.trim();
+                    return pw.length === 16 || pw.length === 19;
+                },
+
+                openSettings() {
+                    this.showSettings = true;
+                    if (window.pywebview) {
+                        window.pywebview.api.get_settings().then(creds => {
+                            this.settings.email = creds.email || '';
+                            this.settings.password = creds.password || '';
+                        });
+                    }
+                },
+
+                saveSettings() {
+                    if (!this.isValidPassword) return;
+                    if (window.pywebview) {
+                        window.pywebview.api.save_settings(this.settings.email, this.settings.password).then(resp => {
+                            if (resp.status === 'success') {
+                                this.notify("Settings Saved!", "success");
+                                this.showSettings = false;
+                            } else {
+                                this.notify(resp.message, "error");
+                            }
+                        });
+                    }
+                },
+
+                // Action Logic with Button Animations
+                downloadExcel() {
+                    this.excelState = 'loading';
+
+                    if (window.pywebview) {
+                        // Pass current visibility states to match WYSIWYG
+                        window.pywebview.api.save_excel(this.timeFilter, this.showRank, this.showContest).then(resp => {
+                            if (resp.status === 'success') {
+                                this.excelState = 'success';
+                                this.notify("Report Downloaded Successfully!", "success");
+                                setTimeout(() => { this.excelState = 'idle'; }, 4000);
+                            } else if (resp.status === 'cancelled') {
+                                this.excelState = 'idle';
+                            } else {
+                                this.excelState = 'idle';
+                                this.notify(resp.message, "error");
+                            }
+                        });
+                    } else {
+                        this.notify("Desktop app required.", "error");
+                        this.excelState = 'idle';
+                    }
+                },
+
+                sendEmail(recipients) {
+                    if (!recipients) return this.notify("Please enter at least one email.", "error");
+
+                    this.emailState = 'loading';
+
+                    if (window.pywebview) {
+                        window.pywebview.api.send_email(recipients, 'Leaderboard Update').then(resp => {
+                            if (resp.status === 'success') {
+                                this.emailState = 'success';
+                                this.notify("Email Sent Successfully!", "success");
+                                setTimeout(() => { this.emailState = 'idle'; }, 4000);
+                            } else {
+                                this.emailState = 'idle';
+                                this.notify(resp.message, "error");
+                            }
+                        });
+                    } else {
+                        this.notify("Desktop app required.", "error");
+                        this.emailState = 'idle';
+                    }
+                },
+
+                get sortedUsers() {
+                    let data = [...this.users];
+                    if (this.search) {
+                        const s = this.search.toLowerCase();
+                        data = data.filter(u => u.Username.toLowerCase().includes(s));
+                    }
+                    if (this.enableLeaderboard) {
+                        const keyMap = { 'Total': 'All', 'Today': 'Today', 'Yesterday': 'Yesterday', 'Week': 'LastWeek' };
+                        const sortKey = keyMap[this.timeFilter];
+                        data.sort((a, b) => b[sortKey] - a[sortKey]);
+                    }
+                    return data;
+                },
+                formatNumber(num) { return num ? num.toLocaleString() : '-'; }
+            }
+        }
+    </script>
+
+    <!-- Results Section -->
+    {% if leaderboard is not none and not leaderboard.empty %}
+    <main class="w-full max-w-6xl mx-auto space-y-6 animate-fade-in">
+
+        <!-- Filtration Settings -->
+        <div
+            class="border-2 border-green-500 bg-[#050505] p-4 flex flex-col md:flex-row gap-4 items-center justify-between shadow-[0_0_20px_rgba(74,222,128,0.2)] select-none animate-pulse-slow">
+            <div class="flex flex-col md:flex-row gap-6">
+                <!-- Time Filter -->
+                <div class="flex items-center gap-3">
+                    <label class="uppercase text-sm text-green-400 font-bold glow-text">PERIOD:</label>
+                    <div class="flex gap-1 bg-green-900/30 p-1 rounded">
+                        <template x-for="t in ['Total', 'Today', 'Yesterday', 'Week']">
+                            <button @click="timeFilter = t"
+                                class="px-3 py-1 text-xs uppercase transition-all font-bold tracking-wider outline-none rounded-sm"
+                                :class="timeFilter === t ? 'bg-green-500 text-black shadow-[0_0_10px_rgba(74,222,128,0.6)]' : 'text-green-500 hover:text-green-300 hover:bg-green-900/30'"
+                                x-text="t">
+                            </button>
+                        </template>
+                    </div>
+                </div>
+                <!-- Toggles -->
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer group">
+                        <div
+                            class="w-4 h-4 border border-green-600 bg-black flex items-center justify-center transition-all group-hover:border-green-400">
+                            <div class="w-2 h-2 bg-green-500 opacity-0 transition-opacity"
+                                :class="showRank ? 'opacity-100' : ''"></div>
+                        </div>
+                        <input type="checkbox" x-model="showRank" class="hidden"><span
+                            class="text-xs font-bold text-green-500 group-hover:text-green-300 tracking-wider">SHOW
+                            RANK</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer group">
+                        <div
+                            class="w-4 h-4 border border-green-600 bg-black flex items-center justify-center transition-all group-hover:border-green-400">
+                            <div class="w-2 h-2 bg-green-500 opacity-0 transition-opacity"
+                                :class="showContest ? 'opacity-100' : ''"></div>
+                        </div>
+                        <input type="checkbox" x-model="showContest" class="hidden"><span
+                            class="text-xs font-bold text-green-500 group-hover:text-green-300 tracking-wider">SHOW
+                            CONTEST</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer group ml-4 border-l border-green-800 pl-4">
+                        <div
+                            class="w-4 h-4 border border-green-600 bg-black flex items-center justify-center transition-all group-hover:border-green-400">
+                            <div class="w-2 h-2 bg-yellow-500 opacity-0 transition-opacity"
+                                :class="enableLeaderboard ? 'opacity-100' : ''"></div>
+                        </div>
+                        <input type="checkbox" x-model="enableLeaderboard" class="hidden"><span
+                            class="text-xs font-bold text-yellow-500 group-hover:text-yellow-300 tracking-wider glow-text">LEADERBOARD
+                            SORT</span>
+                    </label>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 w-full md:w-auto">
+                <span class="text-green-500 font-bold text-lg">></span>
+                <!-- REDUCED SEARCH USER TEXT -->
+                <input type="text" x-model="search" placeholder="SEARCH USER..."
+                    class="bg-transparent border-b border-green-500 text-green-300 focus:border-green-400 outline-none w-full md:w-40 placeholder-green-700 uppercase is-text-small font-bold transition-colors text-sm">
+            </div>
+        </div>
+
+        <!-- Terminal Table -->
+        <div class="overflow-x-auto border border-green-500 bg-black shadow-2xl">
+            <table class="w-full text-left border-collapse whitespace-nowrap">
+                <thead class="bg-green-600 text-black font-bold border-b-2 border-green-400 select-none">
+                    <tr>
+                        <th class="p-3 uppercase text-sm tracking-wider border-r border-green-700">Username</th>
+                        <th x-show="showRank"
+                            class="p-3 uppercase text-sm tracking-wider border-r border-green-700 text-center w-24">Rank
+                        </th>
+                        <th x-show="showContest"
+                            class="p-3 uppercase text-sm tracking-wider border-r border-green-700 text-center w-28 text-black">
+                            Contest/Rating</th>
+
+                        <template x-if="timeFilter === 'Total'">
+                            <th class="p-3 uppercase text-sm tracking-wider text-right border-r border-green-700 w-24">
+                                Total</th>
+                        </template>
+                        <template x-if="timeFilter === 'Today'">
+                            <th
+                                class="p-3 uppercase text-sm tracking-wider text-right border-r border-green-700 w-24 bg-green-500 text-black">
+                                Today</th>
+                        </template>
+                        <template x-if="timeFilter === 'Yesterday'">
+                            <th
+                                class="p-3 uppercase text-sm tracking-wider text-right border-r border-green-700 w-24 bg-green-500 text-black">
+                                Y-Day</th>
+                        </template>
+                        <template x-if="timeFilter === 'Week'">
+                            <th
+                                class="p-3 uppercase text-sm tracking-wider text-right border-r border-green-700 w-24 bg-green-500 text-black">
+                                Week</th>
+                        </template>
+
+                        <th
+                            class="p-3 uppercase text-sm tracking-wider text-right border-r border-green-700 text-black w-24">
+                            Easy</th>
+                        <th
+                            class="p-3 uppercase text-sm tracking-wider text-right border-r border-green-700 text-black w-24">
+                            Medium</th>
+                        <th
+                            class="p-3 uppercase text-sm tracking-wider text-right border-r border-green-700 text-black w-24">
+                            Hard</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="row in sortedUsers" :key="row.Username">
+                        <tr
+                            class="border-b border-green-800 hover:bg-green-900/30 transition-colors font-mono text-sm group">
+                            <td
+                                class="p-3 border-r border-green-900 text-green-300 group-hover:text-white font-bold tracking-wide">
+                                <a :href="'https://leetcode.com/u/' + row.Username" target="_blank"
+                                    class="hover:underline flex items-center gap-2 group relative w-fit">
+                                    <span x-text="row.Username"></span>
+                                    <svg class="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-green-400"
+                                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14">
+                                        </path>
+                                    </svg>
+                                </a>
+                            </td>
+                            <td x-show="showRank"
+                                class="p-3 text-center border-r border-green-900 text-yellow-500 font-bold"><span
+                                    x-text="formatNumber(row.Ranking)"></span></td>
+                            <td x-show="showContest"
+                                class="p-3 text-center border-r border-green-900 text-purple-300 font-bold">
+                                <span x-show="row.Contests > 0"><span class="text-white" x-text="row.Contests"></span> /
+                                    <span x-text="row.Rating"></span></span>
+                                <span x-show="!row.Contests || row.Contests === 0" class="text-gray-600">-</span>
+                            </td>
+
+                            <template x-if="timeFilter === 'Total'">
+                                <td class="p-3 text-right border-r border-green-900 text-green-100 font-bold"
+                                    x-text="row.All"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Today'">
+                                <td class="p-3 text-right border-r border-green-900 text-green-400 font-bold bg-green-900/20"
+                                    x-text="row.Today"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Yesterday'">
+                                <td class="p-3 text-right border-r border-green-900 text-green-500 font-bold bg-green-900/20"
+                                    x-text="row.Yesterday"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Week'">
+                                <td class="p-3 text-right border-r border-green-900 text-green-400 font-bold bg-green-900/20"
+                                    x-text="row.LastWeek"></td>
+                            </template>
+
+                            <template x-if="timeFilter === 'Total' || timeFilter === 'Week'">
+                                <td class="p-3 text-right border-r border-green-900 text-cyan-400 font-semibold"
+                                    x-text="row.Easy"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Total' || timeFilter === 'Week'">
+                                <td class="p-3 text-right border-r border-green-900 text-yellow-500 font-semibold"
+                                    x-text="row.Medium"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Total' || timeFilter === 'Week'">
+                                <td class="p-3 text-right border-r border-green-900 text-red-500 font-semibold"
+                                    x-text="row.Hard"></td>
+                            </template>
+
+                            <template x-if="timeFilter === 'Today'">
+                                <td class="p-3 text-right border-r border-green-900 text-cyan-400 font-semibold bg-green-900/10"
+                                    x-text="row.TodayEasy || 0"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Today'">
+                                <td class="p-3 text-right border-r border-green-900 text-yellow-500 font-semibold bg-green-900/10"
+                                    x-text="row.TodayMedium || 0"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Today'">
+                                <td class="p-3 text-right border-r border-green-900 text-red-500 font-semibold bg-green-900/10"
+                                    x-text="row.TodayHard || 0"></td>
+                            </template>
+
+                            <template x-if="timeFilter === 'Yesterday'">
+                                <td class="p-3 text-right border-r border-green-900 text-cyan-400 font-semibold bg-green-900/10"
+                                    x-text="row.YesterdayEasy || 0"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Yesterday'">
+                                <td class="p-3 text-right border-r border-green-900 text-yellow-500 font-semibold bg-green-900/10"
+                                    x-text="row.YesterdayMedium || 0"></td>
+                            </template>
+                            <template x-if="timeFilter === 'Yesterday'">
+                                <td class="p-3 text-right border-r border-green-900 text-red-500 font-semibold bg-green-900/10"
+                                    x-text="row.YesterdayHard || 0"></td>
+                            </template>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer: Actions -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 pb-8">
+            {% if excel_path %}
+            <div>
+                <!-- FIXED DOWNLOAD BUTTON COLOR: No bg change on success, only text. -->
+                <!-- FIXED DOWNLOAD BUTTON COLOR: No bg change on success, only text. -->
+                <button @click="downloadExcel()" :disabled="excelState === 'loading'"
+                    class="w-full h-10 flex items-center justify-center border border-green-600 text-xs uppercase hover:bg-green-900 hover:text-white transition-all shadow-md text-green-400 font-bold tracking-wider relative overflow-hidden">
+                    <!-- Idle -->
+                    <span x-show="excelState === 'idle'">[ DOWNLOAD EXCEL REPORT ]</span>
+
+                    <!-- Loading -->
+                    <span x-show="excelState === 'loading'" class="flex items-center justify-center gap-2">
+                        [ GENERATING... <svg class="animate-spin h-4 w-4 text-green-400"
+                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                            </circle>
+                            <path class="opacity-75" fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg> ]
+                    </span>
+
+                    <!-- Success -->
+                    <span x-show="excelState === 'success'"
+                        class="flex items-center justify-center gap-2 animate-bounce-short">
+                        [ DOWNLOADED <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20"
+                            fill="currentColor">
+                            <path fill-rule="evenodd"
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                clip-rule="evenodd" />
+                        </svg> ]
+                    </span>
+                </button>
+            </div>
+            {% endif %}
+
+            <div x-data="{ recipients: '' }">
+                <div class="flex border border-green-600 shadow-md w-full items-stretch">
+                    <!-- EMAIL INPUT -->
+                    <input type="text" x-model="recipients" placeholder="EMAIL ADDRESSES..."
+                        class="bg-black text-green-400 p-3 flex-grow outline-none text-xs placeholder-green-700 font-bold tracking-wider min-w-0">
+
+                    <!-- EMAIL BUTTON: Style updated to match Download Button (Outlined-ish, Clean) -->
+                    <button @click="sendEmail(recipients)" :disabled="emailState === 'loading'"
+                        class="px-8 border-l border-green-600 text-green-500 hover:bg-green-900 hover:text-white text-xs uppercase font-bold tracking-wider transition-colors flex-shrink-0 whitespace-nowrap min-w-[100px] flex items-center justify-center"
+                        :class="emailState === 'success' ? 'bg-green-900 text-white' : 'bg-black'">
+                        <!-- Idle -->
+                        <span x-show="emailState === 'idle'">SEND</span>
+
+                        <!-- Loading -->
+                        <span x-show="emailState === 'loading'" class="flex items-center justify-center">
+                            <svg class="animate-spin h-4 w-4 text-green-500" xmlns="http://www.w3.org/2000/svg"
+                                fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
+                                    stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                        </span>
+
+                        <!-- Success -->
+                        <span x-show="emailState === 'success'" class="flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    {% endif %}
+
+</body>
+
+</html>

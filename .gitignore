@@ -1,0 +1,29 @@
+# Environment Variables
+.env
+.env.local
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# PyInstaller / Build Artifacts
+dist/
+build/
+*.spec
+*.exe
+*.pkg
+
+# Local User Data
+config.json
+leetcode_stats_store.json
+reports/
+
+# IDE / System
+.vscode/
+.idea/
+.DS_Store
